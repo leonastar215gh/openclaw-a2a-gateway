@@ -328,6 +328,23 @@ async function main() {
     printTaskHandle(result);
   }
 
+  // ---- OpenClaw extension: local task cache isolation (Windows-safe) ----
+  // The OpenClaw A2A helper may persist task status under ~/.openclaw/a2a-tasks.
+  // Concurrent runs can collide on atomic rename (EPERM on Windows). Allow
+  // per-run isolation via OPENCLAW_A2A_TASKS_DIR / A2A_TASKS_DIR.
+  // Note: this does not change SDK behavior; it only affects OpenClaw's local
+  // helper cache when present.
+  const tasksDir = (process.env.OPENCLAW_A2A_TASKS_DIR || process.env.A2A_TASKS_DIR || "").trim();
+  if (tasksDir) {
+    try {
+      process.env.OPENCLAW_A2A_TASKS_DIR = tasksDir;
+      process.env.A2A_TASKS_DIR = tasksDir;
+      console.log(`[local] tasksDir=${tasksDir}`);
+    } catch {
+      // ignore
+    }
+  }
+
   const startedAt = Date.now();
   const terminalStates = new Set(["completed", "failed", "canceled"]);
 
